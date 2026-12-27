@@ -1,0 +1,33 @@
+# Pipeline CI/CD du TP 1
+name: CI
+
+on:                          # declencheurs
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:         # lancement manuel
+
+jobs:
+  test:                      # integration continue
+    name: Lint et tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4        # clone le depot
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'         # entre guillemets
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: flake8 app/ tests/ --max-line-length=120
+      - run: pytest tests/ -v --cov=app --cov-report=term-missing
+
+  deploy:                    # deploiement continu (simule)
+    name: Déploiement staging
+    needs: test                          # seulement si les tests passent
+    if: github.ref == 'refs/heads/main'  # seulement sur main
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Déploiement de la version ${{ github.sha }} par ${{ github.actor }}"
